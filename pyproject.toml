@@ -1,0 +1,23 @@
+[project]
+name = "webrvclite"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "gradio>=4.44.1",
+    "numpy>=2.0.2",
+    "onnx>=1.19.1",
+    "onnxruntime>=1.20.1",
+    "pytorch-lightning>=2.6.0",
+    "scipy>=1.13.1",
+    "sounddevice>=0.5.5",
+    "torch>=2.8.0",
+    "torchaudio>=2.8.0",
+]
+
+[dependency-groups]
+dev = [
+    "pyroomacoustics>=0.9.0",
+    "tensorboard>=2.20.0",
+]
