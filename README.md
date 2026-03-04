@@ -13,44 +13,46 @@ https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI/blob/main/
 - 그냥 tensorboard 써보고 싶었으니까 tensorboard 써보자(neptune ai 안녕ㅠㅠ)
 
 ### 2. 디렉토리 구성
- /rvc_lite_project  
-  &ensp;├── pyproject.toml&ensp;&ensp;&ensp;&ensp;# uv 패키지 및 프로젝트 설정  
-  &ensp;├── uv.lock&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;# 의존성 버전 고정 파일  
-  &ensp;├── .gitignore&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&nbsp;# (직접 작성하실 파일)  
-  &ensp;├── README.md&ensp;&ensp;&ensp;&ensp;&ensp;&nbsp;# 프로젝트 개요 및 로컬 실험 기록 (MD 형식)  
-  &ensp;│  
-  &ensp;├── main.py&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;# [엔트리 포인트] 실시간 오디오 스트림 및 UI 실행  
-  &ensp;├── app.py&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;# [Web UI 엔트리 포인트] Gradio 서버 실행 스크립트  
-  &ensp;│  
-  &ensp;├── /audio_io&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;# 1. 오디오 입출력 파이프라인  
-  &ensp;│   ├── \_\_init\_\_.py  
-  &ensp;│   └── stream.py&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;# 마이크 버퍼링 및 콜백 로직 __(가장 먼저 짤 코드!)__  
-  &ensp;│  
-  &ensp;├── /shared&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&nbsp;# 2. 공통 유틸리티 및 신호 처리 함수  
-  &ensp;│   ├── \_\_init\_\_.py  
-  &ensp;│   ├── dsp.py&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;# STFT, iSTFT, Windowing 등 신호 처리 함수  
-  &ensp;│   └── utils.py&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&nbsp;# 오디오 파일 로드/세이브, 로깅 등  
-  &ensp;│  
-  &ensp;├── /aec&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;# 3. 에코 캔슬링 모듈 (인터페이스 기반)  
-  &ensp;│   ├── \_\_init\_\_.py  
-  &ensp;│   ├── base_aec.py&ensp;&ensp;&ensp;&ensp;# AEC 부모 클래스 껍데기  
-  &ensp;│   ├── nlms_aec.py&ensp;&ensp;&ensp;&ensp;# 전통적 Adaptive Filter  
-  &ensp;│   └── daf_aec.py&ensp;&ensp;&ensp;&ensp;&ensp;&nbsp;# Deep Adaptive Filter (다음 타겟)  
-  &ensp;│  
-  &ensp;├── /voice_changer&ensp;&ensp;&ensp;# 4. 음성 변조 모듈 (향후 추가될 RVC/VITS 모듈)  
-  &ensp;│   ├── \_\_init\_\_.py  
-  &ensp;│   └── base_vc.py  
-  &ensp;│  
-  &ensp;├── /training&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&nbsp;# 5. PyTorch Lightning 학습 스크립트 모음  
-  &ensp;│   ├── \_\_init\_\_.py  
-  &ensp;│   ├── dataset.py&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;# pyroomacoustics 기반 RIR/데이터셋 생성기  
-  &ensp;│   └── train_daf.py&ensp;&ensp;&ensp;&ensp;&nbsp;# 향후 DAF 모델 학습 실행 스크립트  
-  &ensp;│  
-  &ensp;├── /web_ui&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&nbsp;# 6. Gradio UI 모듈  
-  &ensp;│   ├── \_\_init\_\_.py  
-  &ensp;│   ├── layout.py&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;# 화면 디자인 구성 (드롭다운, 슬라이더, 버튼 등)  
-  &ensp;│   └── handlers.py&ensp;&ensp;&ensp;&ensp;&nbsp;# UI 이벤트 발생 시 백엔드(파이프라인)를 호출하는 로직  
-  &ensp;│  
-  &ensp;├── /checkpoints&ensp;&ensp;&ensp;&ensp;&nbsp;# 7. 모델 가중치 저장소  
-  &ensp;│  
-  &ensp;└── /datasets&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;# 8. 데이터셋 저장소   
+```text
+rvc_lite_project/
+├── pyproject.toml            # uv 패키지 및 프로젝트 설정
+├── uv.lock                   # 의존성 버전 고정 파일
+├── .gitignore                # (직접 작성하실 파일)
+├── README.md                 # 프로젝트 개요 및 로컬 실험 기록 (MD 형식)
+│
+├── main.py                   # [엔트리 포인트] 실시간 오디오 스트림 및 UI 실행
+├── app.py                    # [Web UI 엔트리 포인트] Gradio 서버 실행 스크립트
+│
+├── audio_io/                 # 1. 오디오 입출력 파이프라인
+│   ├── __init__.py
+│   └── stream.py             # 마이크 버퍼링 및 콜백 로직 (가장 먼저 짤 코드!)
+│
+├── shared/                   # 2. 공통 유틸리티 및 신호 처리 함수
+│   ├── __init__.py
+│   ├── dsp.py                # STFT, iSTFT, Windowing 등 신호 처리 함수
+│   └── utils.py              # 오디오 파일 로드/세이브, 로깅 등
+│
+├── aec/                      # 3. 에코 캔슬링 모듈 (인터페이스 기반)
+│   ├── __init__.py
+│   ├── base_aec.py           # AEC 부모 클래스 껍데기
+│   ├── nlms_aec.py           # 전통적 Adaptive Filter
+│   └── daf_aec.py            # Deep Adaptive Filter (다음 타겟)
+│
+├── voice_changer/            # 4. 음성 변조 모듈 (향후 추가될 RVC/VITS 모듈)
+│   ├── __init__.py
+│   └── base_vc.py
+│
+├── training/                 # 5. PyTorch Lightning 학습 스크립트 모음
+│   ├── __init__.py
+│   ├── dataset.py            # pyroomacoustics 기반 RIR/데이터셋 생성기
+│   └── train_daf.py          # 향후 DAF 모델 학습 실행 스크립트
+│
+├── web_ui/                   # 6. Gradio UI 모듈
+│   ├── __init__.py
+│   ├── layout.py             # 화면 디자인 구성 (드롭다운, 슬라이더, 버튼 등)
+│   └── handlers.py           # UI 이벤트 발생 시 백엔드(파이프라인)를 호출하는 로직
+│
+├── checkpoints/              # 7. 모델 가중치 저장소
+│
+└── datasets/                 # 8. 데이터셋 저장소
+```
