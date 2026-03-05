@@ -35,7 +35,7 @@ rvc_lite_project/
 ├── afc/                      # 피드백 캔슬링 모듈 (인터페이스 기반)
 │   ├── __init__.py
 │   ├── base_afc.py           # AFC 부모 클래스 껍데기
-│   └── nlms_afc.py           # 전통적 Adaptive Filter (다음 타겟)
+│   └── nlms_afc.py           # 전통적 Adaptive Filter (2026.03.05 update!!!)
 │
 ├── aec/                      # 에코 캔슬링 모듈 (향후 추가될 AEC 모듈)
 │   ├── __init__.py
@@ -61,3 +61,18 @@ rvc_lite_project/
 │
 └── datasets/                 # 데이터셋 저장소
 ```
+
+### 3. 실험 결과 정리
+#### 3.1 NLMS based AFC<br>(pass through, delay tuning,<br>residual echo suppressor (RES), double-talk detector (DTD))
+
+<p align="left">
+<img src="./test_rec_data/nlms_afc/bipass_out.png" style="margin-right: 10px" align="left" height="150">
+<img src="./test_rec_data/nlms_afc/afc_w_delay_out.png" align="center" height="150">
+<br> - pass through (right), w/ delay tuning (left)
+</p>
+
+<p align="left">
+<img src="./test_rec_data/nlms_afc/afc_w_res_out.png" style="margin-right: 10px" align="left" height="150">
+<img src="./test_rec_data/nlms_afc/afc_w_dtd_out.png" align="center" height="150">
+<br>- w/ RES (right), w/ DTD (left) 
+</p>
