@@ -3,6 +3,7 @@ from numpy.lib.stride_tricks import sliding_window_view
 
 from afc.base_afc import BaseAFC
 from shared.dsp import RealtimeFrequencyShifter
+from afc.res import ResidualEchoSuppressor
 
 class AFCNLMS(BaseAFC):
     def __init__(self, filter_length: int = 256, block_size: int = 64, 
@@ -31,16 +32,20 @@ class AFCNLMS(BaseAFC):
         self.x_buffer = np.zeros(self.x_buffer_len)
         
         self.shifter = RealtimeFrequencyShifter(fs=fs, shift_hz=shift_hz, block_size=self.block_size)
+        self.res = ResidualEchoSuppressor(block_size=self.block_size, aggressiveness=3.0)
 
     def process(self, mic_input: np.ndarray) -> np.ndarray:
         D = mic_input.flatten()
         
-        # 1. Delay Alignment 적용
-        # 최신 출력 신호 쪽의 bulk_delay 만큼의 샘플은 아직 마이크로 돌아오지 않았으므로 제외하고 윈도우 구성
-        if self.bulk_delay > 0:
-            valid_x = self.x_buffer[:-self.bulk_delay]
+        # 1. Delay Alignment
+        safety_margin = 50
+        effective_delay = max(0, self.bulk_delay - safety_margin)
+        required_len = self.filter_length + self.block_size - 1
+        
+        if effective_delay > 0:
+            valid_x = self.x_buffer[-(required_len + effective_delay) : -effective_delay]
         else:
-            valid_x = self.x_buffer
+            valid_x = self.x_buffer[-required_len:]
             
         windows = sliding_window_view(valid_x, self.filter_length)
         X_matrix = np.fliplr(windows)
@@ -49,17 +54,26 @@ class AFCNLMS(BaseAFC):
         Y_hat = X_matrix @ self.W
         E = D - Y_hat
         
-        # 3. Decorrelation
-        X_out = self.shifter.process(E)
+        # ----------------------------------------------------
+        # [NEW] 3. Residual Echo Suppression (비선형 잔향 억제)
+        E_res = self.res.process(E, Y_hat)
+        # ----------------------------------------------------
         
-        # 4. 필터 가중치 업데이트 (mu 값을 0.05로 하향 조정하여 발산 방지)
+        # 4. Decorrelation (RES를 통과하여 꼬리가 잘린 신호에 주파수 천이 적용)
+        X_out = self.shifter.process(E_res)
+        
+        # 출력 안정화
+        output_gain = 1.0  # recommended: 0.6
+        X_out = X_out * output_gain
+        X_out = np.clip(X_out, -0.99, 0.99)
+        
+        # 5. 필터 업데이트 (반드시 RES 통과 전의 E 사용!!!)
         X_power = np.sum(X_matrix**2, axis=1) + self.delta
-        step = (self.mu * E) / X_power
+        step = (self.mu * E) / X_power  # <--- E_res가 아닌 E
         delta_W = X_matrix.T @ step
-        
         self.W += delta_W / self.block_size
         
-        # 5. 버퍼 업데이트
+        # 6. 버퍼 업데이트
         self.x_buffer = np.roll(self.x_buffer, -self.block_size)
         self.x_buffer[-self.block_size:] = X_out
         
