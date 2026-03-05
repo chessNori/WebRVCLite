@@ -16,7 +16,7 @@ def main():
     
     auto_calibrate = False
     manual_delay = 640
-    test_category = 'res'
+    test_category = 'dtd'
     
     # 1. 저장 디렉토리 생성
     save_dir = "test_rec_data/nlms_afc"

@@ -55,25 +55,46 @@ class AFCNLMS(BaseAFC):
         E = D - Y_hat
         
         # ----------------------------------------------------
-        # [NEW] 3. Residual Echo Suppression (비선형 잔향 억제)
-        E_res = self.res.process(E, Y_hat)
+        # [NEW] 3. Double-Talk Detection (DTD)
+        # ----------------------------------------------------
+        # 블록 내 마이크 입력의 파워와 추정 에코의 파워 계산
+        power_D = np.sum(D**2)
+        power_Y_hat = np.sum(Y_hat**2)
+        
+        # 에너지 비율 (Threshold: 통상적으로 2.0 ~ 4.0 사이 사용)
+        dtd_threshold = 2.0
+        
+        # DTD 발동 조건: 마이크 에너지가 에코 추정치 에너지의 X배 이상일 때
+        # (Y_hat 파워가 너무 작을 때의 Zero-division 방지를 위해 1e-8 추가)
+        is_double_talk = power_D > dtd_threshold * (power_Y_hat + 1e-8)
+        
+        # (디버깅용: 콘솔에 너무 많이 찍히면 주석 처리하세요)
+        # if is_double_talk:
+        #     print("Double-Talk Detected! Freezing filter.")
         # ----------------------------------------------------
         
-        # 4. Decorrelation (RES를 통과하여 꼬리가 잘린 신호에 주파수 천이 적용)
+        # 4. Residual Echo Suppression
+        E_res = self.res.process(E, Y_hat)
+        
+        # 5. Decorrelation
         X_out = self.shifter.process(E_res)
         
-        # 출력 안정화
         output_gain = 1.0  # recommended: 0.6
         X_out = X_out * output_gain
         X_out = np.clip(X_out, -0.99, 0.99)
         
-        # 5. 필터 업데이트 (반드시 RES 통과 전의 E 사용!!!)
-        X_power = np.sum(X_matrix**2, axis=1) + self.delta
-        step = (self.mu * E) / X_power  # <--- E_res가 아닌 E
-        delta_W = X_matrix.T @ step
-        self.W += delta_W / self.block_size
+        # ----------------------------------------------------
+        # [NEW] 6. 필터 가중치 업데이트 (DTD 조건 분기)
+        # ----------------------------------------------------
+        # Double-Talk 상황이 아닐 때만 필터를 업데이트(학습)합니다.
+        if not is_double_talk:
+            X_power = np.sum(X_matrix**2, axis=1) + self.delta
+            step = (self.mu * E) / X_power
+            delta_W = X_matrix.T @ step
+            self.W += delta_W / self.block_size
+        # Double-Talk 상황이면 self.W는 기존 값 그대로 유지 (Freeze)
         
-        # 6. 버퍼 업데이트
+        # 7. 버퍼 업데이트
         self.x_buffer = np.roll(self.x_buffer, -self.block_size)
         self.x_buffer[-self.block_size:] = X_out
         
